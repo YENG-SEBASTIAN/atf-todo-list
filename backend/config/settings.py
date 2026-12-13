@@ -18,6 +18,11 @@ def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
 
 
+def merge_origins(*origins: str) -> list[str]:
+    cleaned = (origin.strip().rstrip("/") for origin in origins)
+    return list(dict.fromkeys(origin for origin in cleaned if origin))
+
+
 # Core
 DEBUG = env_bool("DEBUG", default=False)
 
@@ -32,7 +37,7 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 if render_host := os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(render_host)
 
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:8080")
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:8080").strip().rstrip("/")
 
 # Applications
 INSTALLED_APPS = [
@@ -145,9 +150,9 @@ SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", default=not DEBUG)
 CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", "Lax")
-CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", FRONTEND_URL)
+CSRF_TRUSTED_ORIGINS = merge_origins(FRONTEND_URL, *env_list("CSRF_TRUSTED_ORIGINS"))
 
-CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", FRONTEND_URL)
+CORS_ALLOWED_ORIGINS = merge_origins(FRONTEND_URL, *env_list("CORS_ALLOWED_ORIGINS"))
 CORS_ALLOW_CREDENTIALS = True
 
 # HTTPS
