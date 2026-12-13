@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "corsheaders",
+    "drf_yasg",
     "apps.core",
     "apps.accounts",
     "apps.lists",
@@ -140,6 +141,9 @@ REST_FRAMEWORK = {
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
+
+# API docs
+SWAGGER_SETTINGS = {"USE_SESSION_AUTH": False, "SECURITY_DEFINITIONS": None}
 
 # Sessions, CSRF and CORS
 SESSION_COOKIE_HTTPONLY = True

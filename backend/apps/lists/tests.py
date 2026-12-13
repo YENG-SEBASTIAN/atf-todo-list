@@ -1,8 +1,10 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -82,6 +84,7 @@ class TodoListAPITests(APITestCase):
     def test_list_returns_only_own_lists_newest_first_with_counts(self):
         older = TodoList.objects.create(user=self.user, name="Older")
         newer = TodoList.objects.create(user=self.user, name="Newer")
+        TodoList.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(minutes=5))
         TodoList.objects.create(user=make_user("kofi"), name="Not mine")
         TodoItem.objects.create(todo_list=older, text="Open 1")
         TodoItem.objects.create(todo_list=older, text="Open 2")

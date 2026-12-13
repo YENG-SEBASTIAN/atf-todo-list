@@ -1,17 +1,17 @@
 from django.contrib.auth import login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+from .serializers import LoginSerializer, ProfileSerializer, RegisterSerializer, UserSerializer
 
 
-class PublicAuthView(APIView):
+class PublicAuthMixin:
     authentication_classes = []
     permission_classes = [AllowAny]
 
@@ -20,7 +20,11 @@ class PublicAuthView(APIView):
         SessionAuthentication().enforce_csrf(request)
 
 
-class ThrottledAuthView(PublicAuthView):
+class PublicAuthView(PublicAuthMixin, APIView):
+    pass
+
+
+class ThrottledAuthView(PublicAuthMixin, generics.GenericAPIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth"
 
@@ -32,8 +36,10 @@ class CsrfView(PublicAuthView):
 
 
 class RegisterView(ThrottledAuthView):
+    serializer_class = RegisterSerializer
+
     def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
@@ -41,8 +47,10 @@ class RegisterView(ThrottledAuthView):
 
 
 class LoginView(ThrottledAuthView):
+    serializer_class = LoginSerializer
+
     def post(self, request):
-        serializer = LoginSerializer(data=request.data, context={"request": request})
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         login(request, user)
@@ -55,6 +63,15 @@ class LogoutView(PublicAuthView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class MeView(APIView):
-    def get(self, request):
-        return Response(UserSerializer(request.user).data)
+class MeView(generics.RetrieveAPIView):
+    serializer_class = UserSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+class ProfileView(generics.RetrieveAPIView):
+    serializer_class = ProfileSerializer
+
+    def get_object(self):
+        return self.request.user

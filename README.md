@@ -73,6 +73,7 @@ Requests without a session get `401`; another user's list or task returns `404`.
 | POST | `/api/auth/login/` | `identifier` (username or email), `password` | `200` user |
 | POST | `/api/auth/logout/` | | `204` |
 | GET | `/api/auth/me/` | | `200` user |
+| GET | `/api/auth/profile/` | | `200` user, `last_login` and `stats` (lists, total, completed, open) |
 | GET | `/api/lists/` | | `200` lists with `total_tasks`, `open_tasks` |
 | POST | `/api/lists/` | `name` | `201` list |
 | GET / PATCH / DELETE | `/api/lists/{id}/` | `name` (PATCH) | `200` / `200` / `204` |
@@ -82,6 +83,10 @@ Requests without a session get `401`; another user's list or task returns `404`.
 | GET | `/api/health/` | | `200` `{"status": "ok"}` |
 
 Validation errors return `400` as `{"field": ["message"]}` or `{"non_field_errors": ["message"]}`.
+
+Interactive docs (drf-yasg): Swagger UI at [`/api/docs/`](http://localhost:8080/api/docs/) and ReDoc at
+[`/api/redoc/`](http://localhost:8080/api/redoc/). To try protected endpoints there, run
+`GET /auth/csrf/` first, then `POST /auth/login/`.
 
 ## Environment variables
 
