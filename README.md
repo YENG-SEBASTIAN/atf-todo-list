@@ -4,7 +4,7 @@ A secure, responsive, full-stack to-do list web application built for the
 **Africa Technology Forum Warm Up Exercise**: user accounts, personal task
 lists, and tasks stored in PostgreSQL.
 
-> Status: authentication, lists and tasks work end to end locally. Render deployment is next — see [TODO.md](TODO.md).
+> Status: authentication, lists and tasks work end to end locally. Render deployment is next.
 
 ## Tech stack
 
