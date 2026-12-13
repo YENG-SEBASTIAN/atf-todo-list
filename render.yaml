@@ -33,7 +33,7 @@ services:
       - key: GUNICORN_WORKERS
         value: "2"
       - key: FRONTEND_URL
-        value: https://atf-taskflow.onrender.com
+        value: https://atf-taskflow-0zra.onrender.com
 
   - type: web
     name: atf-taskflow
