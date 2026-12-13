@@ -20,7 +20,7 @@ class TodoListViewSet(
     lookup_value_regex = "[0-9a-fA-F-]{36}"
 
     def get_queryset(self):
-        return TodoList.objects.owned_by(self.request.user).with_task_counts()
+        return TodoList.objects.owned_by(self.request.user).with_task_counts().order_by("-created_at")
 
     def perform_create(self, serializer):
         todo_list = serializer.save(user=self.request.user)

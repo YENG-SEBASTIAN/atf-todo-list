@@ -1,9 +1,14 @@
-import type { LoginPayload, RegisterPayload, User } from '../types';
+import type { LoginPayload, Profile, RegisterPayload, User } from '../types';
 import { api } from './api';
 
 export const authService = {
   async me(): Promise<User> {
     const { data } = await api.get<User>('/auth/me/');
+    return data;
+  },
+
+  async profile(): Promise<Profile> {
+    const { data } = await api.get<Profile>('/auth/profile/');
     return data;
   },
 

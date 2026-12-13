@@ -55,3 +55,18 @@ class TrustedOriginTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(response.status_code, 403)
+
+
+
+class ApiDocsTests(TestCase):
+    def test_swagger_ui_is_served(self):
+        response = self.client.get(reverse("api-docs"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "swagger-ui")
+
+    def test_schema_lists_the_api_endpoints(self):
+        response = self.client.get(reverse("api-docs"), {"format": "openapi"})
+        self.assertEqual(response.status_code, 200)
+        paths = response.json()["paths"]
+        for path in ["/auth/login/", "/auth/profile/", "/lists/", "/lists/{list_id}/items/", "/items/{id}/"]:
+            self.assertIn(path, paths)

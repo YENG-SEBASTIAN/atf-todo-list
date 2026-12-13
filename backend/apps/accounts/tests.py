@@ -193,3 +193,60 @@ class SessionAndCsrfTests(AuthAPITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn("CSRF", response.data["detail"])
+
+
+class ProfileTests(AuthAPITestCase):
+    def setUp(self):
+        super().setUp()
+        from apps.lists.models import TodoList
+        from apps.tasks.models import TodoItem
+
+        self.user = User.objects.create_user(username="ama", email="ama@example.com", password=PASSWORD)
+        work = TodoList.objects.create(user=self.user, name="Work")
+        home = TodoList.objects.create(user=self.user, name="Home")
+        TodoItem.objects.create(todo_list=work, text="Report", is_completed=True)
+        TodoItem.objects.create(todo_list=work, text="Email")
+        TodoItem.objects.create(todo_list=home, text="Groceries")
+
+        other = User.objects.create_user(username="kofi", email="kofi@example.com", password=PASSWORD)
+        other_list = TodoList.objects.create(user=other, name="Private")
+        TodoItem.objects.create(todo_list=other_list, text="Secret", is_completed=True)
+
+    def test_profile_requires_authentication(self):
+        response = self.client.get(reverse("auth-profile"))
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_profile_returns_own_details_and_stats_only(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("auth-profile"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], str(self.user.id))
+        self.assertEqual(response.data["username"], "ama")
+        self.assertEqual(response.data["email"], "ama@example.com")
+        self.assertIn("created_at", response.data)
+        self.assertIn("last_login", response.data)
+        self.assertEqual(
+            response.data["stats"],
+            {"lists": 2, "total_tasks": 3, "completed_tasks": 1, "open_tasks": 2},
+        )
+        self.assertNotIn("password", response.data)
+
+    def test_new_user_profile_has_zero_stats(self):
+        newcomer = User.objects.create_user(username="esi", email="esi@example.com", password=PASSWORD)
+        self.client.force_login(newcomer)
+
+        response = self.client.get(reverse("auth-profile"))
+
+        self.assertEqual(
+            response.data["stats"],
+            {"lists": 0, "total_tasks": 0, "completed_tasks": 0, "open_tasks": 0},
+        )
+
+    def test_profile_is_read_only(self):
+        self.client.force_login(self.user)
+        response = self.client.patch(reverse("auth-profile"), {"username": "hacker"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "ama")

@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Plus, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Plus, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 
@@ -87,6 +87,10 @@ export default function Sidebar({ isOpen, onClose, onCreateList }: SidebarProps)
             <LayoutDashboard className="size-[18px]" aria-hidden="true" />
             Overview
           </NavLink>
+          <NavLink to="/profile" className={navItemClass} onClick={onClose}>
+            <UserRound className="size-[18px]" aria-hidden="true" />
+            Profile
+          </NavLink>
         </nav>
 
         <div className="relative mt-8 flex items-center justify-between px-6">
@@ -138,11 +142,18 @@ export default function Sidebar({ isOpen, onClose, onCreateList }: SidebarProps)
           </Button>
           {user && (
             <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
-              <Avatar name={user.username} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{user.username}</p>
-                <p className="truncate text-xs text-white/55">{user.email}</p>
-              </div>
+              <Link
+                to="/profile"
+                onClick={onClose}
+                aria-label="View your profile"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl transition hover:opacity-90"
+              >
+                <Avatar name={user.username} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{user.username}</p>
+                  <p className="truncate text-xs text-white/55">{user.email}</p>
+                </div>
+              </Link>
               <IconButton aria-label="Log out" variant="onDark" size="sm" onClick={handleLogout} disabled={isLoggingOut}>
                 {isLoggingOut ? <Spinner size="sm" label="Signing out" /> : <LogOut />}
               </IconButton>

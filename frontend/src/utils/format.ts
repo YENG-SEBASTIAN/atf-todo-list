@@ -13,6 +13,10 @@ export function formatLongDate(date: Date = new Date()): string {
   }).format(date);
 }
 
+export function formatDate(isoDate: string): string {
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(isoDate));
+}
+
 const RELATIVE_UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ['year', 60 * 60 * 24 * 365],
   ['month', 60 * 60 * 24 * 30],

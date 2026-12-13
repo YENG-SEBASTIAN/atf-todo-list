@@ -9,6 +9,18 @@ export interface User extends BaseEntity {
   email: string;
 }
 
+export interface ProfileStats {
+  lists: number;
+  total_tasks: number;
+  completed_tasks: number;
+  open_tasks: number;
+}
+
+export interface Profile extends User {
+  last_login: string | null;
+  stats: ProfileStats;
+}
+
 export interface TodoList extends BaseEntity {
   name: string;
   total_tasks: number;

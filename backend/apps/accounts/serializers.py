@@ -3,7 +3,11 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
 from rest_framework import serializers
+
+from apps.lists.models import TodoList
+from apps.tasks.models import TodoItem
 
 User = get_user_model()
 
@@ -15,6 +19,27 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "username", "email", "created_at", "updated_at"]
         read_only_fields = fields
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    stats = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "last_login", "created_at", "updated_at", "stats"]
+        read_only_fields = fields
+
+    def get_stats(self, user):
+        tasks = TodoItem.objects.owned_by(user).aggregate(
+            total=Count("id"),
+            completed=Count("id", filter=Q(is_completed=True)),
+        )
+        return {
+            "lists": TodoList.objects.owned_by(user).count(),
+            "total_tasks": tasks["total"],
+            "completed_tasks": tasks["completed"],
+            "open_tasks": tasks["total"] - tasks["completed"],
+        }
 
 
 class RegisterSerializer(serializers.Serializer):
