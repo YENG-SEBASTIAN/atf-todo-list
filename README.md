@@ -4,7 +4,46 @@ A secure, responsive, full-stack to-do list web application built for the
 **Africa Technology Forum Warm Up Exercise**: user accounts, personal task
 lists, and tasks stored in PostgreSQL.
 
-> Status: authentication, lists and tasks work end to end locally. Render deployment is next.
+| | |
+|---|---|
+| **Live app** | https://atf-taskflow-0zra.onrender.com |
+| **API docs** | https://atf-taskflow-0zra.onrender.com/api/docs/ |
+| **Repository** | https://github.com/YENG-SEBASTIAN/atf-todo-list |
+
+> Hosted on Render's free plan: if nobody has used the app for 15 minutes, the first page load
+> takes about a minute while it wakes up.
+
+## Test account
+
+Sign in at https://atf-taskflow-0zra.onrender.com/login with:
+
+| Email | Password |
+|---|---|
+| `judge@example.com` | `TaskFlow-Demo-2026!` |
+
+The username `atf_judge` also works in the sign-in field. The account already has two lists with a
+mix of completed and open tasks:
+
+- **ATF Warm Up Exercise**: 5 tasks (3 done, 2 open)
+- **Personal**: 3 tasks (1 done, 2 open)
+
+This is a shared demo account, so other reviewers may have changed its data. You can also create
+your own account from the sign-up page.
+
+## What was built
+
+- **Accounts**: sign up, sign in with username or email, sign out. Passwords are hashed by Django
+  and sessions use secure, HTTP-only cookies with CSRF protection.
+- **Lists**: create, rename and delete lists (deleting asks for confirmation). Each list shows its
+  total and open task counts.
+- **Tasks**: add, edit, complete, reopen and delete tasks. Open tasks are listed before completed
+  ones, and nothing is shown as saved until the server confirms it.
+- **Dashboard**: progress overview with total, open and completed tasks across all lists.
+- **Profile**: account details and task statistics for the signed-in user.
+- **Privacy**: every list and task belongs to one user. The API enforces this on every request;
+  another user's list or task returns `404`.
+- **Landing page**, responsive layout for mobile and desktop, and interactive API docs (Swagger).
+- **Tests**: 71 backend tests (Django) and 43 frontend tests (Vitest, React Testing Library).
 
 ## Tech stack
 
@@ -13,7 +52,8 @@ lists, and tasks stored in PostgreSQL.
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, React Router, Axios, Lucide React |
 | Backend | Python 3.12, Django 5.2 LTS, Django REST Framework, Gunicorn |
 | Database | PostgreSQL 16 |
-| Infrastructure | Docker, Docker Compose, Nginx, Render |
+| Infrastructure | Docker, Docker Compose, Nginx |
+| Hosting | Render: two Docker web services (frontend and API) and Render PostgreSQL |
 | Testing | Django test framework, Vitest, React Testing Library |
 
 ## Run locally with Docker
@@ -128,4 +168,10 @@ dashboard and in `render.yaml`.
 
 ## Known issues
 
-- None yet.
+- **Cold starts**: Render's free plan puts both services to sleep after 15 minutes without traffic,
+  so the first visit after that takes about a minute. While the app is open in a visible tab, it
+  pings `/api/health/` every 45 seconds to keep the API awake.
+- **Free database lifetime**: Render deletes free PostgreSQL databases 30 days after creation,
+  following a 14-day grace period. The database must be upgraded or recreated to keep the data.
+- **Shared test account**: anyone with the credentials above can change the demo data.
+- **Not included**: password reset, email verification and editing profile details.
