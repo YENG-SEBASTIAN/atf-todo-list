@@ -1,5 +1,8 @@
-from django.test import TestCase
+from django.conf import settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+
+from config.settings import merge_origins
 
 
 class HealthCheckTests(TestCase):
@@ -7,3 +10,48 @@ class HealthCheckTests(TestCase):
         response = self.client.get(reverse("health-check"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
+
+
+class TrustedOriginTests(TestCase):
+    def test_merge_origins_strips_slashes_blanks_and_duplicates(self):
+        self.assertEqual(
+            merge_origins("https://app.example.com/", " https://app.example.com", "", "http://localhost:8080"),
+            ["https://app.example.com", "http://localhost:8080"],
+        )
+
+    def test_frontend_url_is_always_trusted(self):
+        self.assertIn(settings.FRONTEND_URL, settings.CSRF_TRUSTED_ORIGINS)
+        self.assertIn(settings.FRONTEND_URL, settings.CORS_ALLOWED_ORIGINS)
+
+    @override_settings(
+        ALLOWED_HOSTS=["api.example.com"],
+        CSRF_TRUSTED_ORIGINS=merge_origins("https://app.example.com/"),
+    )
+    def test_proxied_post_from_frontend_origin_passes_csrf(self):
+        client = Client(enforce_csrf_checks=True, HTTP_HOST="api.example.com")
+        client.get(reverse("auth-csrf"), secure=True)
+        token = client.cookies["csrftoken"].value
+        response = client.post(
+            reverse("auth-login"),
+            {"identifier": "nobody", "password": "wrong-password"},
+            content_type="application/json",
+            secure=True,
+            HTTP_ORIGIN="https://app.example.com",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(ALLOWED_HOSTS=["api.example.com"], CSRF_TRUSTED_ORIGINS=["https://app.example.com"])
+    def test_post_from_unknown_origin_is_rejected(self):
+        client = Client(enforce_csrf_checks=True, HTTP_HOST="api.example.com")
+        client.get(reverse("auth-csrf"), secure=True)
+        token = client.cookies["csrftoken"].value
+        response = client.post(
+            reverse("auth-login"),
+            {"identifier": "nobody", "password": "wrong-password"},
+            content_type="application/json",
+            secure=True,
+            HTTP_ORIGIN="https://evil.example.com",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 403)
